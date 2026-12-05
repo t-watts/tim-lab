@@ -81,18 +81,9 @@ resource "aws_eip_association" "nat" {
   allocation_id = aws_eip.nat.id
 }
 
-
 # Create a route table for the private subnets.
-# Internet-bound traffic from private resources will be sent
-# through the NAT instance.
-
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.main.id
-
-  route {
-    cidr_block           = "0.0.0.0/0"
-    network_interface_id = aws_instance.nat.primary_network_interface_id
-  }
 
   tags = {
     Name    = "tim-lab-private-rt"
@@ -100,15 +91,21 @@ resource "aws_route_table" "private" {
   }
 }
 
-# Associate private subnet 1 with the private route table.
+# Route internet-bound traffic from private resources
+# through the NAT instance.
+resource "aws_route" "private_nat" {
+  route_table_id         = aws_route_table.private.id
+  destination_cidr_block = "0.0.0.0/0"
+  network_interface_id   = aws_instance.nat.primary_network_interface_id
+}
 
+# Associate private subnet 1 with the private route table.
 resource "aws_route_table_association" "private_1" {
   subnet_id      = aws_subnet.private_1.id
   route_table_id = aws_route_table.private.id
 }
 
 # Associate private subnet 2 with the private route table.
-
 resource "aws_route_table_association" "private_2" {
   subnet_id      = aws_subnet.private_2.id
   route_table_id = aws_route_table.private.id
